@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fff9f5" />
+    <link rel="icon" href="/192.png" />
+    <link rel="apple-touch-icon" href="/192.png" />
+    <title>Unsaid · Some feelings are better left unsigned.</title>
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        #root > .loader {
+          animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse {
+          to {
+            opacity: 0.4;
+            transform: translateY(-6px);
+          }
+        }
+      }
+    </style>
+  </head>
+  <body style="margin: 0">
+    <div id="root">
+      <div
+        class="loader"
+        style="
+          text-align: center;
+          margin-top: 40vh;
+          font: italic 36px Georgia;
+          color: #755488;
+        "
+      >
+        Unsaid…
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
