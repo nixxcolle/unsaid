@@ -15,16 +15,16 @@ export type Letter = {
   recipient?: string;
 };
 const names = [
-  "Bluebird",
-  "Anonymous",
-  "Sunday",
-  "A new neighbor",
+  "Maya",
+  "Maya",
+  "Maya",
+  "Maya",
+  "Maria",
+  "Leo",
+  "Maria",
   "June",
-  "Window seat",
-  "Anonymous",
-  "Night owl",
   "Fern",
-  "Faraway",
+  "Theo",
 ];
 export const letters: Letter[] = [
   "I passed our old bus stop this morning. Someone painted the bench blue. I sat there for a minute and let three buses go by.",

@@ -98,9 +98,9 @@ export default function Home() {
               <p>
                 {
                   [
-                    "Put your feelings into words, with a nickname or without one.",
+                    "Name the person your letter is for and write what you feel.",
                     "Attach a song or record a voice note if you like.",
-                    "Keep your name off the page and let the words speak for you.",
+                    "Share it publicly or use a personal link for a private letter.",
                   ][i]
                 }
               </p>

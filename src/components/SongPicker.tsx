@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Music, Search, X } from "lucide-react";
+import { Music, Search, X, Play } from "lucide-react";
 import { Song } from "./Letters";
 import type { Track } from "../data/letters";
 type Result = {
@@ -46,10 +46,12 @@ export function SongPicker({
     [artist, by] = useState(""),
     [results, list] = useState<Track[]>([]),
     [status, say] = useState("");
+  const [focus, inspect] = useState<Track>();
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   function reset() {
     request.current?.abort();
+    inspect(undefined);
     list([]);
     say("");
   }
@@ -72,6 +74,7 @@ export function SongPicker({
       const tracks = await searchSongs(query.trim(), controller.signal);
       if (!controller.signal.aborted) {
         list(tracks);
+        inspect(tracks[0]);
         say(
           tracks.length
             ? ""
@@ -104,7 +107,7 @@ export function SongPicker({
   return (
     <div className="songBox">
       <div className="row justify-between">
-        <strong>{manual ? "Add song manually" : "Search iTunes"}</strong>
+        <strong>{manual ? "Add song manually" : "Find a song"}</strong>
         <button
           aria-label="Close songs"
           type="button"
@@ -173,18 +176,69 @@ export function SongPicker({
         <>
           <small role="status">
             {status ||
-              "Only your search terms go to iTunes. Catalog availability varies."}
+              "Search powered by iTunes. Preview opens the track on Apple Music."}
           </small>
+          {focus && (
+            <aside className="albumPreview row">
+              {focus.art && (
+                <img
+                  width="78"
+                  height="78"
+                  className="rounded-xl"
+                  alt={"Album artwork for " + focus.title}
+                  src={focus.art}
+                  referrerPolicy="no-referrer"
+                />
+              )}
+              <div>
+                <strong>{focus.title}</strong>
+                <small>{focus.artist}</small>
+                <a href={focus.link} target="_blank" rel="noreferrer">
+                  <img
+                    width="100"
+                    alt="Get it on iTunes"
+                    referrerPolicy="no-referrer"
+                    src="https://tools.applemediaservices.com/api/badges/get-it-on-itunes/badge/en-us?size=250x83"
+                  />
+                </a>
+              </div>
+            </aside>
+          )}
           <div className="matches">
             {results.map((track, i) => (
-              <div className="row" key={i}>
-                <Song song={track} />
+              <div
+                className="row"
+                key={track.link || i}
+                onFocus={() => inspect(track)}
+                onMouseEnter={() => inspect(track)}
+              >
+                <button
+                  className="trackDetails"
+                  type="button"
+                  aria-label={"Show artwork for " + track.title}
+                  onClick={() => inspect(track)}
+                >
+                  <span>
+                    {track.title}
+                    <small>{track.artist}</small>
+                  </span>
+                </button>
+                <a
+                  aria-label={"Preview " + track.title + " on Apple Music"}
+                  target="_blank"
+                  href={track.link}
+                  rel="noreferrer"
+                  className="listen"
+                  title="Preview on Apple Music"
+                >
+                  <Play />
+                </a>
                 <button
                   type="button"
                   onClick={() => attach(track)}
-                  aria-label={"Attach " + track.title + " by " + track.artist}
+                  aria-label={"Select " + track.title + " by " + track.artist}
                 >
-                  Attach
+                  Select
                 </button>
               </div>
             ))}

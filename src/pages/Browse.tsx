@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Shuffle, Feather } from "lucide-react";
-import { letters } from "../data/letters";
+import { Shuffle, Feather, Search, MailOpen, Bookmark } from "lucide-react";
+
 import { useApp } from "../hooks/state";
-import { LetterCard, Paper } from "../components/Letters";
+import { LetterCard } from "../components/Letters";
 export function Browse({ mode }: { mode: string }) {
   const { data: d, wallLetters, inboxLetters } = useApp(),
     [q, search] = useState(""),
@@ -14,35 +14,53 @@ export function Browse({ mode }: { mode: string }) {
     ? inboxLetters
     : wall
       ? wallLetters
-      : [...wallLetters, ...inboxLetters].filter((l) => d.saved.includes(l.id));
+      : wallLetters.filter((l) => d.saved.includes(l.id));
   const list = source.filter(
     (l) =>
-      (l.name + " " + l.body).toLowerCase().includes(q.toLowerCase()) &&
+      (inbox ? l.name + " " + l.body : l.name)
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()) &&
       (filter === "All" ||
         (filter === "Unread" && !d.read.includes(l.id)) ||
-        (filter === "Saved" && d.saved.includes(l.id)) ||
         (filter === "Songs" && l.song != null) ||
         (filter === "Voice" && l.voice)),
   );
   return (
     <>
-      <div className="row wrap justify-between">
+      <div className="wallHead">
+        <div className="ornament">
+          {wall ? <MailOpen /> : inbox ? <MailOpen /> : <Bookmark />}
+        </div>
         <h1>{mode}</h1>
-        <Link className="btn primary" to="/write">
-          <Feather />
-          {wall ? "Write public letter" : "Write a letter"}
-        </Link>
+        <p>
+          {wall
+            ? "Find a letter written for your name."
+            : inbox
+              ? "Private letters sent to your personal link."
+              : "Public letters you want to revisit."}
+        </p>
+        <div className="wallTools">
+          <label className="findLetter">
+            <Search />
+            <input
+              type="search"
+              aria-label={inbox ? "Search inbox" : "Search by recipient name"}
+              placeholder={
+                inbox ? "Search inbox…" : "Search by recipient name…"
+              }
+              value={q}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          <Link className="btn primary" to="/write">
+            <Feather />
+            Write a Letter
+          </Link>
+        </div>
       </div>
-      <input
-        className="my-5"
-        type="search"
-        placeholder="Search letters…"
-        value={q}
-        onChange={(e) => search(e.target.value)}
-      />
       {inbox && (
         <div className="row wrap mb-6">
-          {["All", "Unread", "Saved", "Songs", "Voice"].map((f) => (
+          {["All", "Unread", "Songs", "Voice"].map((f) => (
             <button
               className="chip"
               key={f}
@@ -59,21 +77,60 @@ export function Browse({ mode }: { mode: string }) {
           <LetterCard item={l} inbox={inbox} key={l.id} />
         ))}
       </div>
-      {!list.length && <p>No letters here yet.</p>}
+      {!list.length && (
+        <section role="status" className="panel empty">
+          <MailOpen />
+          <h3>
+            {q.trim()
+              ? "No letters found"
+              : wall || inbox
+                ? "No letters here yet"
+                : "No saved letters yet"}
+          </h3>
+          <p>
+            {q.trim()
+              ? "Try a shorter name or a different spelling."
+              : inbox
+                ? "Share your link or change the inbox filter."
+                : "Use the bookmark on a public letter to keep it here."}
+          </p>
+          {q || filter !== "All" ? (
+            <button
+              className="btn"
+              onClick={() => {
+                search("");
+                set("All");
+              }}
+            >
+              Reset search
+            </button>
+          ) : (
+            <Link className="btn" to={inbox ? "/dashboard" : "/letters"}>
+              {inbox ? "Find my link" : "Explore letters"}
+            </Link>
+          )}
+        </section>
+      )}
     </>
   );
 }
 export function Random() {
-  const [id, set] = useState(() => 4 + Math.floor(Math.random() * 6));
+  const { wallLetters } = useApp();
+  const [id, set] = useState(() =>
+    Math.floor(Math.random() * wallLetters.length),
+  );
   return (
     <div className="narrow stack">
       <h1>A Letter for a Stranger</h1>
-      <Paper key={id} item={letters[id]} />
+      <LetterCard key={id} item={wallLetters[id]} full />
       <div className="row wrap">
         <button
           className="btn"
           onClick={() =>
-            set(4 + ((id - 4 + 1 + Math.floor(Math.random() * 5)) % 6))
+            set(
+              (id + 1 + Math.floor(Math.random() * (wallLetters.length - 1))) %
+                wallLetters.length,
+            )
           }
         >
           <Shuffle />

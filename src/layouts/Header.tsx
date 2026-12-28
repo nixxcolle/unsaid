@@ -59,7 +59,12 @@ export function Header() {
           <Link to="/#how">How It Works</Link>
           <NavLink to="/letters">Letters for Everyone</NavLink>
           <NavLink to="/random">Random Letter</NavLink>
-          {d.logged && <NavLink to="/inbox">Inbox</NavLink>}
+          {d.logged && (
+            <>
+              <NavLink to="/inbox">Inbox</NavLink>
+              <NavLink to="/saved">Saved</NavLink>
+            </>
+          )}
           <Link className="mobile" to={d.logged ? "/settings" : "/login"}>
             {d.logged ? "Settings" : "Log in"}
           </Link>
@@ -74,12 +79,20 @@ export function Header() {
           <Link className="desktop" to={d.logged ? "/settings" : "/login"}>
             {d.logged ? "Settings" : "Log in"}
           </Link>
-          <Link
-            className="btn primary"
-            to={d.logged ? "/dashboard" : "/register"}
-          >
-            {d.logged ? "Dashboard" : "Get Started"}
-          </Link>
+          {d.logged ? (
+            <Link
+              className="profilePill row"
+              to="/dashboard"
+              aria-label={"Dashboard for " + d.name}
+            >
+              {d.photo ? <img src={d.photo} alt="" /> : <b>{d.name[0]}</b>}
+              <span>{d.name.split(" ")[0]}</span>
+            </Link>
+          ) : (
+            <Link className="btn primary" to="/register">
+              Get Started
+            </Link>
+          )}
           <button
             className="mobile"
             aria-label="Menu"

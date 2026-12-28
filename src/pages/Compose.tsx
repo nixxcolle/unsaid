@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { motion, MotionConfig } from "motion/react";
-import { Eye, Send, Mail, Heart, X } from "lucide-react";
+import { Eye, Send, Mail, Heart, X, Lock, Globe, Link2 } from "lucide-react";
 import { Paper } from "../components/Letters";
 import { SongPicker } from "../components/SongPicker";
 import { Voice } from "../components/Voice";
@@ -9,11 +9,34 @@ import { useApp } from "../hooks/state";
 import type { Track, Letter } from "../data/letters";
 import "../styles/compose.css";
 
+function parseLink(text: string) {
+  const raw = text.trim();
+  if (!raw || /[?#@\\\s]/.test(raw)) return;
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+    const path =
+      url.origin === location.origin &&
+      url.pathname.startsWith(import.meta.env.BASE_URL)
+        ? url.pathname.slice(import.meta.env.BASE_URL.length)
+        : url.origin === "https://unsaid.app"
+          ? url.pathname.slice(1)
+          : "";
+    return /^to\/([a-z0-9_]{1,24})\/?$/i.exec(path)?.[1];
+  } catch {
+    return;
+  }
+}
 export default function Compose() {
-  const { username } = useParams(),
+  const { username: direct } = useParams(),
     [params] = useSearchParams(),
-    { data: d, publish } = useApp();
-  const [name, setName] = useState(""),
+    { data: d, publish, find } = useApp();
+  const profile = direct ? find(direct) : undefined;
+  const [link, setLink] = useState(
+    direct ? location.origin + import.meta.env.BASE_URL + "to/" + direct : "",
+  );
+  const [name, setName] = useState(
+      profile && !profile.private ? profile.name : direct || "",
+    ),
     [body, setBody] = useState(""),
     [song, setSong] = useState<Track>(),
     [voice, setVoice] = useState<string>(),
@@ -28,26 +51,32 @@ export default function Compose() {
     },
     [voice],
   );
+  const account = find(parseLink(link) || ""),
+    username = account?.username,
+    invalid = !!link.trim() && !account;
   const mine = username === d.username,
-    stranger = !username && params.get("for") === "A stranger";
+    stranger = !direct && params.get("for") === "A stranger";
+  const visibility = invalid
+    ? "Invalid link"
+    : account
+      ? "Private · @" + username
+      : "Public · Letters for Everyone";
   const draft: Letter = {
     id: 0,
     body,
-    name: name.trim() || "Anonymous",
+    name: name.trim(),
     song,
     voice,
     paper: 0,
     count: 0,
-    recipient: username,
+    recipient: account?.id,
   };
-  const ready = !!body.trim() && !busy;
+  const ready = !!name.trim() && !!body.trim() && !invalid && !busy;
   function send() {
     if (!ready || done) return;
     try {
-      if (!stranger) {
-        publish({ ...draft, id: Date.now() });
-        transferred.current = voice;
-      }
+      publish({ ...draft, id: Date.now() });
+      transferred.current = voice;
       finish(true);
       window.scrollTo(0, 0);
     } catch {
@@ -84,29 +113,17 @@ export default function Compose() {
               ? "Private demo for @" +
                 username +
                 ". Saved only in this browser."
-              : stranger
-                ? "Practice send complete. No letter was delivered."
-                : "Your letter is now on Letters for Everyone in this browser."}
+              : "Your letter is now on Letters for Everyone in this browser."}
           </p>
           <Link
             className="btn primary"
-            to={
-              stranger
-                ? "/random"
-                : username
-                  ? mine
-                    ? "/inbox"
-                    : "/"
-                  : "/letters"
-            }
+            to={username ? (mine ? "/inbox" : "/") : "/letters"}
           >
-            {stranger
-              ? "Discover another letter"
-              : username
-                ? mine
-                  ? "View inbox"
-                  : "Back home"
-                : "View letter wall"}
+            {username
+              ? mine
+                ? "View inbox"
+                : "Back home"
+              : "View letter wall"}
           </Link>
         </section>
       </MotionConfig>
@@ -114,30 +131,20 @@ export default function Compose() {
   return (
     <section className="composer narrow">
       <div className="text-center">
-        {username && (
-          <>
-            {mine && d.photo && !d.private ? (
-              <img className="avatar" alt="" src={d.photo} />
-            ) : (
-              <div className="avatar">{username[0].toUpperCase()}</div>
+        <div className="ornament">
+          <Heart />
+        </div>
+        <h1>{stranger ? "A Letter for a Stranger" : "Write a letter"}</h1>
+        <p>Your name stays off the page.</p>
+        {direct && account && (
+          <div className="mt-4">
+            {!account.private && account.photo && (
+              <img className="avatar" alt="" src={account.photo} />
             )}
-            <small>@{username}</small>
-          </>
+            <strong>@{account.username}</strong>
+            {!account.private && <small>{account.bio}</small>}
+          </div>
         )}
-        <h1>
-          {username
-            ? "Write to " + (mine && !d.private ? d.name : username)
-            : stranger
-              ? "A Letter for a Stranger"
-              : "Write a letter"}
-        </h1>
-        <p>
-          {username
-            ? "Private letter · Only for @" + username
-            : stranger
-              ? "A practice letter for a stranger"
-              : "For the public wall · Letters for Everyone"}
-        </p>
       </div>
       <form
         className="panel stack"
@@ -147,10 +154,12 @@ export default function Compose() {
         }}
       >
         <label>
-          Name <span>(optional)</span>
+          To
           <input
             autoComplete="off"
-            placeholder="Nickname or Anonymous"
+            placeholder="Recipient’s name"
+            name="recipientName"
+            required
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -176,12 +185,31 @@ export default function Compose() {
             <Voice busy={setBusy} url={voice} set={setVoice} />
           </div>
         </div>
-        <small>
-          Demo only ·{" "}
-          {stranger
-            ? "No real delivery."
-            : "Letters stay in this browser. Voice notes last until refresh."}
-        </small>
+        <div className="privacy">
+          <label>
+            <Link2 />
+            Recipient’s link <span>(optional)</span>
+            <input
+              autoComplete="off"
+              aria-invalid={invalid}
+              placeholder="unsaid.app/to/risajune"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+            />
+          </label>
+          <div role="status" className="row audience">
+            {link.trim() ? <Lock /> : <Globe />}
+            {visibility}
+          </div>
+          <small>
+            {invalid
+              ? "Enter a link for a local account, such as unsaid.app/to/risajune, or clear this field to publish publicly."
+              : account
+                ? "Only this profile’s inbox shows the letter. Demo privacy is simulated on this device."
+                : "Leave the link blank to post publicly. A dedication alone doesn’t make a letter private."}
+          </small>
+        </div>
+        <small>Browser-only demo · Voice notes last until refresh.</small>
         {error && <small role="alert">{error}</small>}
         <div className="formActions">
           <button
@@ -194,7 +222,7 @@ export default function Compose() {
             }}
           >
             <Eye />
-            Preview
+            Preview Letter
           </button>
           <button className="btn primary" disabled={!ready}>
             <Send />
@@ -212,7 +240,7 @@ export default function Compose() {
       >
         <div className="panel">
           <div className="row justify-between mb-3">
-            <strong>Letter preview</strong>
+            <strong>{visibility}</strong>
             <button
               aria-label="Close preview"
               onClick={() => preview.current?.close()}

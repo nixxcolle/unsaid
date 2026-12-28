@@ -1,6 +1,14 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Copy, Share2, Feather, Settings, Bookmark, Inbox } from "lucide-react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import {
+  Copy,
+  Share2,
+  Feather,
+  Settings,
+  MailOpen,
+  Bookmark,
+  Inbox,
+} from "lucide-react";
 
 import { LetterCard } from "../components/Letters";
 import { useApp } from "../hooks/state";
@@ -68,6 +76,9 @@ export function Dashboard() {
         </Link>
       </div>
       <h2>Recent letters</h2>
+      {!list.length && (
+        <p>Share your personal link to receive a private letter.</p>
+      )}
       <div className="cards">
         {list.slice(0, 3).map((l) => (
           <LetterCard key={l.id} item={l} inbox />
@@ -77,17 +88,38 @@ export function Dashboard() {
   );
 }
 export function Account({ mode }: { mode: string }) {
-  const { data: d, update } = useApp(),
+  const { data: d, update, signIn, register, find } = useApp(),
     go = useNavigate(),
     [msg, say] = useState(""),
     [photo, set] = useState(d.photo);
+  const { state } = useLocation();
+  const from: string = state?.from || "/dashboard";
+  function enter(email: string) {
+    if (signIn(email)) go(from, { replace: true });
+    else
+      say("Unknown demo email. Create an account or choose a sample profile.");
+  }
   const edit = mode === "Profile",
     login = mode === "Log in",
     forgot = mode === "Forgot password",
     settings = mode === "Settings";
   return (
-    <section className="panel narrow stack">
-      <h1>{mode}</h1>
+    <section
+      className={"panel narrow stack " + (edit || settings ? "" : "auth")}
+    >
+      {!edit && !settings && (
+        <div className="ornament">
+          <MailOpen />
+        </div>
+      )}
+      <h1>{login ? "Welcome back" : mode}</h1>
+      {login && (
+        <p>
+          {state?.from
+            ? "Sign in to continue where you left off."
+            : "Your letters are waiting."}
+        </p>
+      )}
       {settings ? (
         <>
           <Link className="btn" to="/profile">
@@ -126,16 +158,18 @@ export function Account({ mode }: { mode: string }) {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
             if (forgot) return say("Reset simulated. No email was sent.");
-            if (edit || !login)
-              update({
-                name: String(f.get("name")).trim(),
-                username: String(f.get("username")),
-                photo,
-                bio: edit ? String(f.get("bio")) : d.bio,
-                logged: true,
-              });
-            else update({ logged: true });
-            go("/dashboard");
+            const username = String(f.get("username")).toLowerCase(),
+              name = String(f.get("name")).trim(),
+              email = String(f.get("email")).trim().toLowerCase();
+            if (login) return enter(email);
+            if (edit) {
+              if (find(username) && username !== d.username)
+                return say("That username is taken.");
+              update({ name, username, photo, bio: String(f.get("bio")) });
+              go("/dashboard");
+            } else if (register(username, name, email))
+              go(from, { replace: true });
+            else say("This username or email is already in use.");
           }}
         >
           {edit && (
@@ -191,11 +225,17 @@ export function Account({ mode }: { mode: string }) {
           {!edit && (
             <>
               <small>
-                Demo only. Use sample details. No credentials are stored.
+                Local demo · Use a sample email. Any password works and is
+                discarded.
               </small>
               <label>
                 Email
-                <input type="email" required placeholder="you@example.com" />
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                />
               </label>
               {!forgot && (
                 <label>
@@ -208,11 +248,34 @@ export function Account({ mode }: { mode: string }) {
           <button className="btn primary">
             {edit ? "Save profile" : forgot ? "Send reset link" : mode}
           </button>
-          {login && <Link to="/forgot-password">Forgot password?</Link>}
-          <Link to={edit ? "/settings" : login ? "/register" : "/login"}>
+          {login && (
+            <Link state={state} to="/forgot-password">
+              Forgot password?
+            </Link>
+          )}
+          <Link
+            state={state}
+            to={edit ? "/settings" : login ? "/register" : "/login"}
+          >
             {edit ? "Settings" : login ? "Create an account" : "Log in"}
           </Link>
         </form>
+      )}
+      {login && (
+        <div className="demoUsers">
+          <small>Try a demo profile</small>
+          <div className="row">
+            <button className="btn" onClick={() => enter("maya@example.com")}>
+              Maya
+            </button>
+            <button
+              className="btn"
+              onClick={() => enter("risajune@example.com")}
+            >
+              Risa June
+            </button>
+          </div>
+        </div>
       )}
       <p role="status">{msg}</p>
     </section>

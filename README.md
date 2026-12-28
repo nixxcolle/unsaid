@@ -7,16 +7,16 @@ A frontend prototype built with React, Vite, TypeScript, Tailwind CSS, Motion, L
 ## Run
 
 - Run `npm ci` on a fresh checkout, then `npm run dev`. In PowerShell you can use npm.cmd.
-- Open the local URL from Vite. The footer links to the demo dashboard. Log in with any sample email and password, or register a mock profile.
+- Open the local URL from Vite. The footer links to the demo dashboard. Choose Maya or Risa June, or register a mock account. Use sample information only.
 - Run `npm run build` to type-check and generate dist. Run `npm run preview -- --port 4179` to serve that build. Visit http://localhost:4179/ online once, then try offline navigation or use the browser install command. PWA features require HTTPS or localhost. Static hosting needs an index.html rewrite for client routes.
-- With preview running on 4179 and Chrome installed, run `npm run smoke` and `node mobile.cjs`. The scripts use isolated headless profiles, simulated microphone input or denied permissions, and local sample data.
+- With preview running on 4179 and Chrome installed, run `npm run smoke`, `node letters.cjs` and `node mobile.cjs`. The scripts use isolated headless profiles, simulated microphone input or denied permissions, and local sample data.
 
 ## Routes
 
 - / and /#how — introduction and feature tour
 - /login, /register, /forgot-password — simulated account flows
 - /dashboard, /inbox, /saved — personal link, received and bookmarked letters
-- /write, /to/:username — composer and public recipient form
+- /write, /to/:username — signed-in composer and personal link
 - /letters, /random — public wall and stranger letters
 - /profile, /settings — profile and preferences
 
@@ -26,4 +26,8 @@ src/main.tsx owns routes and shared state. src/layouts holds navigation. src/pag
 
 ## Local data
 
-One browser-local demo profile is shared across mock sign-ins. Passwords and email addresses are discarded. Preferences, profile, bookmarks, read status, deletions and reactions use the unsaid localStorage key. Logout retains this demo state. Reset by clearing site data. Sample letters are bundled. /write posts to the browser-local wall, /to/:username stores private demo letters separately by username, and stranger sends are simulated. Voice notes are kept in memory until refresh. There is no server delivery or access control. The waveform is decorative. Song searches use the credential-free iTunes Search API for metadata, with remote artwork and a store link. Coverage and availability vary. Manual title and artist entry works offline. No message content is sent to the catalog.
+Profiles, emails, letters, reactions and bookmarks use the unsaid.accounts.v2 localStorage key. Passwords are discarded. Use any password with a registered email. The app imports earlier data without treating old sender nicknames as dedication names. Clear site data to reset.
+
+Visitors can browse and react. Sign in as Maya and send a letter with unsaid.app/to/risajune in the optional link field. Sign out in Settings, then select Risa June and check Inbox. The To field is just a dedication. An empty link publishes publicly in this browser. Inbox filtering is simulated and offers no security. There is no server or cross-device delivery. Recordings last until refresh.
+
+Song search sends the query to Apple's iTunes Search API. Artwork appears in the shared detail panel beside its store badge. Preview links open the provider website. Availability varies. Manual entry works offline.

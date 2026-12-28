@@ -14,10 +14,13 @@ const { chromium } = require("playwright"),
     page.on("pageerror", (e) => console.log(e.message));
     const go = async (p) => {
       await page.goto("http://localhost:4179" + p);
-      await page.waitForSelector("header");
+      await page.waitForSelector("main h1");
       await page.evaluate(() => document.fonts.ready);
     };
     page.setDefaultTimeout(5000);
+    await go("/login");
+    await page.getByRole("button", { name: "Maya" }).click();
+    await page.waitForURL("**/dashboard");
     for (const width of [1440, 390, 768, 320]) {
       await page.setViewportSize({ width, height: 940 });
       await go("/");
@@ -68,13 +71,13 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(700);
     await page.getByText(/Stop 0/).click();
     await page.waitForSelector("audio");
-    await click("Preview");
+    await click("Preview Letter");
     await page.locator("dialog audio").waitFor();
     await page.keyboard.press("Escape");
     await click("Send Letter");
     await page.waitForSelector("text=Letter sent");
     await go("/inbox");
-    await click("Bluebird");
+    await page.locator(".letterText").nth(1).click();
     await page.locator("dialog audio").evaluate((a) => a.play());
     await page.keyboard.press("Escape");
     await go("/register");
