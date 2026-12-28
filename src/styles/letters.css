@@ -253,8 +253,7 @@
   height: 42px;
   border-radius: 10px;
 }
-.trackInfo,
-.trackDetails {
+.trackInfo {
   font-size: 14px;
   font-weight: 600;
   min-width: 0;
@@ -283,20 +282,7 @@
 .listen:hover {
   background: var(--base);
 }
-.albumPreview {
-  margin-top: 14px;
-  padding: 12px;
-  background: var(--base);
-  border-radius: 16px;
-  overflow-wrap: anywhere;
-}
-.albumPreview > img {
-  flex: none;
-}
-.matches .trackDetails {
-  text-align: left;
-  color: var(--ink);
-}
+
 .privacy {
   padding: 18px;
   border-radius: 16px;
@@ -384,10 +370,23 @@
   z-index: 1;
   pointer-events: none;
 }
-.albumPreview > div {
+
+input.localSongFile[hidden] {
+  display: none !important;
+}
+.matches .track {
+  margin: 0;
   min-width: 0;
 }
-.trackDetails span {
-  min-width: 0;
+.matches .trackInfo {
   overflow-wrap: anywhere;
+}
+.matches .cover {
+  width: 36px;
+  height: 36px;
+}
+@media (max-width: 480px) {
+  .matches .track .cover {
+    display: none;
+  }
 }

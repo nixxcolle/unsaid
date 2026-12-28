@@ -1,42 +1,17 @@
 import {
   Heart,
   Bookmark,
-  Music,
   Mail,
   X,
   Trash2,
   MailOpen,
   ArrowUpRight,
-  Play,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
 import { useApp } from "../hooks/state";
-import type { Track, Letter } from "../data/letters";
-export function Song({ song }: { song: Track }) {
-  return (
-    <span className="row track">
-      <span className="cover">
-        <Music />
-      </span>
-      <span className="trackInfo">
-        {song.title}
-        <small>{song.artist}</small>
-      </span>
-      {song.link && (
-        <a
-          className="listen"
-          href={song.link}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={"Preview " + song.title + " on Apple Music"}
-        >
-          <Play />
-        </a>
-      )}
-    </span>
-  );
-}
+import type { Letter } from "../data/letters";
+import { Song } from "./Song";
 export function Paper({ item: l }: { item: Letter }) {
   return (
     <article className={"paper p" + l.paper}>

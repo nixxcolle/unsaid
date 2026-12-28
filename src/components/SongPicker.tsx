@@ -1,13 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { Music, Search, X, Play } from "lucide-react";
-import { Song } from "./Letters";
+import { Music, Search, X } from "lucide-react";
+import { Song } from "./Song";
 import type { Track } from "../data/letters";
 type Result = {
   trackId: number;
   artistName: string;
   trackName: string;
-  artworkUrl100?: string;
-  trackViewUrl: string;
 };
 
 async function searchSongs(
@@ -23,12 +21,11 @@ async function searchSongs(
   if (!response.ok) throw Error();
   const { results }: { results: Result[] } = await response.json();
   return results
-    .filter((t) => t.trackName && t.artistName && t.trackViewUrl)
+    .filter((t) => t.trackName && t.artistName)
     .map((t) => ({
       title: t.trackName,
       artist: t.artistName,
-      art: t.artworkUrl100,
-      link: t.trackViewUrl,
+      id: t.trackId,
     }));
 }
 export function SongPicker({
@@ -46,12 +43,10 @@ export function SongPicker({
     [artist, by] = useState(""),
     [results, list] = useState<Track[]>([]),
     [status, say] = useState("");
-  const [focus, inspect] = useState<Track>();
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   function reset() {
     request.current?.abort();
-    inspect(undefined);
     list([]);
     say("");
   }
@@ -74,7 +69,6 @@ export function SongPicker({
       const tracks = await searchSongs(query.trim(), controller.signal);
       if (!controller.signal.aborted) {
         list(tracks);
-        inspect(tracks[0]);
         say(
           tracks.length
             ? ""
@@ -176,63 +170,12 @@ export function SongPicker({
         <>
           <small role="status">
             {status ||
-              "Search powered by iTunes. Preview opens the track on Apple Music."}
+              "Search powered by iTunes. Tap Play to choose audio from this device. Files stay in this tab."}
           </small>
-          {focus && (
-            <aside className="albumPreview row">
-              {focus.art && (
-                <img
-                  width="78"
-                  height="78"
-                  className="rounded-xl"
-                  alt={"Album artwork for " + focus.title}
-                  src={focus.art}
-                  referrerPolicy="no-referrer"
-                />
-              )}
-              <div>
-                <strong>{focus.title}</strong>
-                <small>{focus.artist}</small>
-                <a href={focus.link} target="_blank" rel="noreferrer">
-                  <img
-                    width="100"
-                    alt="Get it on iTunes"
-                    referrerPolicy="no-referrer"
-                    src="https://tools.applemediaservices.com/api/badges/get-it-on-itunes/badge/en-us?size=250x83"
-                  />
-                </a>
-              </div>
-            </aside>
-          )}
           <div className="matches">
-            {results.map((track, i) => (
-              <div
-                className="row"
-                key={track.link || i}
-                onFocus={() => inspect(track)}
-                onMouseEnter={() => inspect(track)}
-              >
-                <button
-                  className="trackDetails"
-                  type="button"
-                  aria-label={"Show artwork for " + track.title}
-                  onClick={() => inspect(track)}
-                >
-                  <span>
-                    {track.title}
-                    <small>{track.artist}</small>
-                  </span>
-                </button>
-                <a
-                  aria-label={"Preview " + track.title + " on Apple Music"}
-                  target="_blank"
-                  href={track.link}
-                  rel="noreferrer"
-                  className="listen"
-                  title="Preview on Apple Music"
-                >
-                  <Play />
-                </a>
+            {results.map((track) => (
+              <div className="row" key={track.id}>
+                <Song song={track} />
                 <button
                   type="button"
                   onClick={() => attach(track)}

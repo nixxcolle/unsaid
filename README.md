@@ -30,4 +30,4 @@ Profiles, emails, letters, reactions and bookmarks use the unsaid.accounts.v2 lo
 
 Visitors can browse and react. Sign in as Maya and send a letter with unsaid.app/to/risajune in the optional link field. Sign out in Settings, then select Risa June and check Inbox. The To field is just a dedication. An empty link publishes publicly in this browser. Inbox filtering is simulated and offers no security. There is no server or cross-device delivery. Recordings last until refresh.
 
-Song search sends the query to Apple's iTunes Search API. Artwork appears in the shared detail panel beside its store badge. Preview links open the provider website. Availability varies. Manual entry works offline.
+Song search sends the query to Apple's iTunes Search API. Play lets you choose local audio the first time. Later plays use the selected file in this tab for the same profile. No audio is sent with a song dedication. Manual entry works offline.

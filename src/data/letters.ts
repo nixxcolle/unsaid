@@ -1,8 +1,7 @@
 export type Track = {
   title: string;
   artist: string;
-  art?: string;
-  link?: string;
+  id?: number;
 };
 export type Letter = {
   id: number;
