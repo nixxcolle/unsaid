@@ -1,60 +1,123 @@
-import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Send, Music, Check, Mail } from "lucide-react";
-import { motion } from "motion/react";
-import { categories, papers, songs } from "../data/letters";
-import { Paper, Song } from "../components/Letters";
+import { useEffect, useState, useRef } from "react";
+import { useParams, useSearchParams, Link } from "react-router-dom";
+import { motion, MotionConfig } from "motion/react";
+import { Eye, Send, Mail, Heart, X } from "lucide-react";
+import { Paper } from "../components/Letters";
+import { SongPicker } from "../components/SongPicker";
 import { Voice } from "../components/Voice";
 import { useApp } from "../hooks/state";
+import type { Track, Letter } from "../data/letters";
+import "../styles/compose.css";
+
 export default function Compose() {
   const { username } = useParams(),
     [params] = useSearchParams(),
-    { data: d } = useApp();
-  const [title, setTitle] = useState(""),
+    { data: d, publish } = useApp();
+  const [name, setName] = useState(""),
     [body, setBody] = useState(""),
-    [category, setCategory] = useState(categories[0]),
-    [paper, setPaper] = useState(0),
-    [song, setSong] = useState<number>(),
-    [busy, setBusy] = useState(false),
+    [song, setSong] = useState<Track>(),
     [voice, setVoice] = useState<string>(),
-    [picker, show] = useState(params.has("song")),
+    [busy, setBusy] = useState(false),
     [done, finish] = useState(false),
-    [target, to] = useState(params.get("for") || "Someone");
-  const mine = username === d.username;
+    [error, setError] = useState("");
+  const preview = useRef<HTMLDialogElement>(null),
+    transferred = useRef<string>(undefined);
+  useEffect(
+    () => () => {
+      if (voice && voice !== transferred.current) URL.revokeObjectURL(voice);
+    },
+    [voice],
+  );
+  const mine = username === d.username,
+    stranger = !username && params.get("for") === "A stranger";
+  const draft: Letter = {
+    id: 0,
+    body,
+    name: name.trim() || "Anonymous",
+    song,
+    voice,
+    paper: 0,
+    count: 0,
+    recipient: username,
+  };
+  const ready = !!body.trim() && !busy;
+  function send() {
+    if (!ready || done) return;
+    try {
+      if (!stranger) {
+        publish({ ...draft, id: Date.now() });
+        transferred.current = voice;
+      }
+      finish(true);
+      window.scrollTo(0, 0);
+    } catch {
+      setError(
+        "Local storage is full. Your draft is still here. Free some browser space and try again.",
+      );
+    }
+  }
   if (done)
     return (
-      <section className="panel narrow text-center">
-        <motion.div
-          className="flex justify-center"
-          initial={{ y: 60, scale: 0.3 }}
-          animate={{ y: 0, scale: 1 }}
+      <MotionConfig reducedMotion="user">
+        <section
+          className="panel narrow stack text-center success"
+          role="status"
         >
-          <Mail size={60} />
-          <Check />
-        </motion.div>
-        <h1>Letter sent</h1>
-        <p>This was a practice send. Nothing was delivered or uploaded.</p>
-        <Link
-          className="btn primary"
-          to={
-            target === "Everyone"
-              ? "/letters"
-              : target === "A stranger"
+          <motion.div
+            className="seal"
+            initial={{ scale: 0.35, y: 32, rotate: -18 }}
+            animate={{ scale: 1, y: 0, rotate: 0 }}
+            transition={{ type: "spring", bounce: 0.36 }}
+          >
+            <Mail />
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.25 }}
+            >
+              <Heart />
+            </motion.span>
+          </motion.div>
+          <h1>Letter sent</h1>
+          <p>
+            {username
+              ? "Private demo for @" +
+                username +
+                ". Saved only in this browser."
+              : stranger
+                ? "Practice send complete. No letter was delivered."
+                : "Your letter is now on Letters for Everyone in this browser."}
+          </p>
+          <Link
+            className="btn primary"
+            to={
+              stranger
                 ? "/random"
-                : "/"
-          }
-        >
-          Continue
-        </Link>
-      </section>
+                : username
+                  ? mine
+                    ? "/inbox"
+                    : "/"
+                  : "/letters"
+            }
+          >
+            {stranger
+              ? "Discover another letter"
+              : username
+                ? mine
+                  ? "View inbox"
+                  : "Back home"
+                : "View letter wall"}
+          </Link>
+        </section>
+      </MotionConfig>
     );
   return (
-    <>
+    <section className="composer narrow">
       <div className="text-center">
         {username && (
           <>
             {mine && d.photo && !d.private ? (
-              <img className="avatar" src={d.photo} />
+              <img className="avatar" alt="" src={d.photo} />
             ) : (
               <div className="avatar">{username[0].toUpperCase()}</div>
             )}
@@ -64,147 +127,105 @@ export default function Compose() {
         <h1>
           {username
             ? "Write to " + (mine && !d.private ? d.name : username)
-            : "Write a letter"}
+            : stranger
+              ? "A Letter for a Stranger"
+              : "Write a letter"}
         </h1>
-        {username && (
-          <p>
-            {mine && !d.private
-              ? d.bio
-              : "Leave a little kindness, anonymously."}
-          </p>
-        )}
+        <p>
+          {username
+            ? "Private letter · Only for @" + username
+            : stranger
+              ? "A practice letter for a stranger"
+              : "For the public wall · Letters for Everyone"}
+        </p>
       </div>
       <form
-        className="split"
+        className="panel stack"
         onSubmit={(e) => {
           e.preventDefault();
-          if (busy || !body.trim()) return;
-          finish(true);
-          window.scrollTo(0, 0);
+          send();
         }}
       >
-        <div className="panel stack">
-          {!username && (
-            <>
-              <label>
-                To
-                <select value={target} onChange={(e) => to(e.target.value)}>
-                  {["Someone", "Everyone", "A stranger"].map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-              </label>
-              {target === "Someone" && (
-                <input
-                  aria-label="Recipient"
-                  required
-                  pattern="[a-zA-Z0-9_]+"
-                  placeholder="Recipient username"
-                  defaultValue={d.username}
-                />
-              )}
-            </>
-          )}
-          <label>
-            Title
-            <input
-              value={title}
-              maxLength={100}
-              placeholder="A little something…"
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <label>
-            Message
-            <textarea
-              required
-              rows={6}
-              maxLength={4000}
-              placeholder="Dear you,"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
-          </label>
-          <label>
-            Category
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <fieldset>
-            <legend>Paper</legend>
-            <div className="row wrap">
-              {papers.map((p, i) => (
-                <button
-                  className={"chip p" + i}
-                  aria-pressed={paper === i}
-                  key={p}
-                  type="button"
-                  onClick={() => setPaper(i)}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          {song != null ? (
-            <div className="row justify-between">
-              <Song index={song} />
-              <button type="button" onClick={() => setSong(undefined)}>
-                Remove song
-              </button>
-            </div>
-          ) : (
-            <button className="btn" type="button" onClick={() => show(!picker)}>
-              <Music />
-              {picker ? "Close songs" : "Dedicate a song"}
-            </button>
-          )}
-          {picker &&
-            songs.map(([s], i) => (
-              <button
-                type="button"
-                key={s}
-                onClick={() => {
-                  setSong(i);
-                  show(false);
-                }}
-              >
-                <Song index={i} />
-              </button>
-            ))}
-          <div id="voice" />
-          <Voice busy={setBusy} url={voice} set={setVoice} />
-        </div>
-        <div className="stack lg:sticky lg:top-6">
-          <div className="eyebrow">Live preview</div>
-          <Paper
-            item={{
-              title,
-              body,
-              category,
-              paper,
-              song,
-              voice,
-              id: -1,
-              count: 0,
-            }}
+        <label>
+          Name <span>(optional)</span>
+          <input
+            autoComplete="off"
+            placeholder="Nickname or Anonymous"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
           />
-          <small>
-            Demo only · Your letter stays on this page. Stop recording before
-            sending to include your voice.
-          </small>
-          <button className="btn primary" disabled={busy || !body.trim()}>
+        </label>
+        <label>
+          Message
+          <textarea
+            required
+            rows={6}
+            maxLength={4000}
+            placeholder="Dear you,"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+        </label>
+        <div className="attachments">
+          <SongPicker
+            initial={params.has("song")}
+            song={song}
+            choose={setSong}
+          />
+          <div id="voice">
+            <Voice busy={setBusy} url={voice} set={setVoice} />
+          </div>
+        </div>
+        <small>
+          Demo only ·{" "}
+          {stranger
+            ? "No real delivery."
+            : "Letters stay in this browser. Voice notes last until refresh."}
+        </small>
+        {error && <small role="alert">{error}</small>}
+        <div className="formActions">
+          <button
+            className="btn"
+            type="button"
+            disabled={!ready}
+            onClick={() => {
+              document.querySelector<HTMLAudioElement>("#voice audio")?.pause();
+              preview.current?.showModal();
+            }}
+          >
+            <Eye />
+            Preview
+          </button>
+          <button className="btn primary" disabled={!ready}>
             <Send />
-            Send anonymously
+            Send Letter
           </button>
         </div>
       </form>
-    </>
+      <dialog
+        aria-label="Letter preview"
+        ref={preview}
+        onClose={() => preview.current?.querySelector("audio")?.pause()}
+        onClick={(e) => {
+          if (e.target === preview.current) preview.current.close();
+        }}
+      >
+        <div className="panel">
+          <div className="row justify-between mb-3">
+            <strong>Letter preview</strong>
+            <button
+              aria-label="Close preview"
+              onClick={() => preview.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          <div className="opening">
+            <div className="flap" />
+            <Paper item={draft} />
+          </div>
+        </div>
+      </dialog>
+    </section>
   );
 }

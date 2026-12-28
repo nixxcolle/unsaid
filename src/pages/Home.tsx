@@ -10,11 +10,12 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { LetterCard } from "../components/Letters";
-import { letters } from "../data/letters";
+
 import { useApp } from "../hooks/state";
+import compactEnvelope from "../assets/letter-620.webp";
 import envelope from "../assets/letter.webp";
 export default function Home() {
-  const { data } = useApp();
+  const { data, wallLetters } = useApp();
   return (
     <>
       <div className="sky" />
@@ -60,6 +61,12 @@ export default function Home() {
           <Send className="plane" />
           <img
             src={envelope}
+            srcSet={compactEnvelope + " 620w, " + envelope + " 970w"}
+            sizes="(max-width: 740px) min(60vw,290px), min(34vw,464px)"
+            width={970}
+            height={886}
+            decoding="async"
+            fetchPriority="high"
             alt="A lavender envelope with a heart-shaped wax seal"
           />
           {["✦", "✧", "✦", "✧", "✦", "✦"].map((s, i) => (
@@ -91,8 +98,8 @@ export default function Home() {
               <p>
                 {
                   [
-                    "Choose who it’s for and put your feelings into words.",
-                    "Pick your paper, add a song or record a voice note.",
+                    "Put your feelings into words, with a nickname or without one.",
+                    "Attach a song or record a voice note if you like.",
                     "Keep your name off the page and let the words speak for you.",
                   ][i]
                 }
@@ -128,7 +135,7 @@ export default function Home() {
       <section className="containerX center">
         <h2>Letters for Everyone</h2>
         <div className="cards text-left">
-          {letters.slice(4, 7).map((item) => (
+          {wallLetters.slice(0, 3).map((item) => (
             <LetterCard item={item} key={item.id} />
           ))}
         </div>

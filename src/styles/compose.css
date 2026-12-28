@@ -1,0 +1,150 @@
+.composer.narrow {
+  max-width: 700px;
+}
+.composer h1 {
+  margin-bottom: 10px;
+}
+.composer form {
+  margin-top: 26px;
+}
+.composer label span {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.composer textarea {
+  font:
+    17px/1.8 Lora,
+    serif;
+  resize: vertical;
+  min-height: 140px;
+}
+.attachments,
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.attachments .btn {
+  font-size: 15px;
+  height: 46px;
+  padding: 0 18px;
+}
+.formActions {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  justify-content: flex-end;
+}
+.songBox {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+}
+.songBox > small {
+  margin-top: 9px;
+}
+.matches {
+  max-height: 310px;
+  overflow: auto;
+}
+.matches > .row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.matches button {
+  color: var(--violet);
+  font-weight: 600;
+}
+.track {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.track .cover {
+  flex: none;
+  object-fit: cover;
+  border-radius: 10px;
+}
+#voice,
+.attachments > * {
+  min-width: 0;
+  max-width: 100%;
+}
+#voice:has(audio) {
+  width: 100%;
+}
+#voice audio {
+  flex: 1;
+}
+.success {
+  padding-block: 60px;
+}
+.seal {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: #eee4f2;
+  color: #72548b;
+  border-radius: 50%;
+  margin: auto;
+  width: 100px;
+  height: 100px;
+}
+.seal > svg {
+  width: 52px;
+  height: 52px;
+}
+.seal span {
+  position: absolute;
+  top: 44%;
+}
+.seal span svg {
+  fill: #d8a7b1;
+}
+.card,
+.paper {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .composer form {
+    padding: 16px;
+  }
+  .formActions,
+  .attachments {
+    gap: 8px;
+  }
+  .formActions .btn,
+  .attachments .btn {
+    font-size: 14px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .formActions .btn {
+    flex: auto;
+  }
+  .attachments > .btn,
+  #voice,
+  #voice .btn {
+    flex: auto;
+  }
+  .attachments > .btn,
+  #voice .btn {
+    width: 100%;
+  }
+  #voice {
+    width: 100%;
+  }
+  .songBox {
+    padding: 10px;
+  }
+  .songBox .row {
+    gap: 8px;
+  }
+  .track .cover {
+    width: 40px;
+    height: 40px;
+  }
+}

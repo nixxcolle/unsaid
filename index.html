@@ -8,14 +8,37 @@
     <link rel="apple-touch-icon" href="/192.png" />
     <title>Unsaid · Some feelings are better left unsigned.</title>
     <style>
+      body {
+        background: #fff9f5;
+      }
+      .loader {
+        display: grid;
+        place-content: center;
+        min-height: 60vh;
+        color: #755488;
+        font:
+          italic 36px Georgia,
+          serif;
+      }
+      .loader a {
+        font: 16px system-ui;
+        text-align: center;
+      }
+
       @media (prefers-reduced-motion: no-preference) {
-        #root > .loader {
-          animation: pulse 1s infinite alternate;
+        @keyframes route-in {
+          from {
+            opacity: 0;
+            transform: translateY(6px);
+          }
+        }
+        .loader {
+          animation: pulse 0.65s ease-in-out infinite alternate;
         }
         @keyframes pulse {
           to {
-            opacity: 0.4;
-            transform: translateY(-6px);
+            opacity: 0.7;
+            transform: translateY(-3px);
           }
         }
       }
@@ -23,18 +46,29 @@
   </head>
   <body style="margin: 0">
     <div id="root">
-      <div
-        class="loader"
-        style="
-          text-align: center;
-          margin-top: 40vh;
-          font: italic 36px Georgia;
-          color: #755488;
-        "
-      >
-        Unsaid…
-      </div>
+      <div role="status" class="loader">Unsaid…</div>
     </div>
+    <script>
+      window.addEventListener(
+        "error",
+        function (event) {
+          if (
+            event.target instanceof HTMLScriptElement &&
+            event.target.type === "module"
+          ) {
+            const loading = document.querySelector("#root > .loader");
+            if (loading) {
+              const retry = document.createElement("a");
+              retry.href = location.href;
+              retry.textContent = "Unsaid couldn’t load. Try again";
+              loading.replaceChildren(retry);
+              loading.style.animation = "none";
+            }
+          }
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
