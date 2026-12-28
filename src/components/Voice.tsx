@@ -20,12 +20,6 @@ export function Voice({
     },
     [],
   );
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
   const active = status === "Recording";
   useEffect(
     () => busy(active || status.startsWith("Requesting")),

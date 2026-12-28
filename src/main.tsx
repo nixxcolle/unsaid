@@ -6,14 +6,24 @@ import {
   Link,
   useLocation,
 } from "react-router-dom";
-import { motion, MotionConfig } from "motion/react";
+import { lazy, Suspense } from "react";
 import { Context, useModel } from "./hooks/state";
 import { Header, Logo } from "./layouts/Header";
 import Home from "./pages/Home";
-import Compose from "./pages/Compose";
-import { Browse, Random } from "./pages/Browse";
-import { Account, Dashboard } from "./pages/Account";
 import "./styles/app.css";
+const Compose = lazy(() => import("./pages/Compose"));
+const Browse = lazy(() =>
+  import("./pages/Browse").then((m) => ({ default: m.Browse })),
+);
+const Random = lazy(() =>
+  import("./pages/Browse").then((m) => ({ default: m.Random })),
+);
+const Account = lazy(() =>
+  import("./pages/Account").then((m) => ({ default: m.Account })),
+);
+const Dashboard = lazy(() =>
+  import("./pages/Account").then((m) => ({ default: m.Dashboard })),
+);
 function App() {
   const model = useModel(),
     loc = useLocation();
@@ -27,40 +37,58 @@ function App() {
         }
       >
         <Header />
-        <motion.main
+        <main
           key={loc.key}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32 }}
+          style={
+            loc.key === "default"
+              ? undefined
+              : { animation: "route-in .24s ease-out" }
+          }
         >
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/random" element={<Random />} />
-            <Route path="/write" element={<Compose />} />
-            <Route path="/to/:username" element={<Compose />} />
-            {Object.entries({
-              letters: "Letters for Everyone",
-              saved: "Saved letters",
-              inbox: "Inbox",
-            }).map(([path, mode]) => (
-              <Route key={path} path={path} element={<Browse mode={mode} />} />
-            ))}
-            {Object.entries({
-              register: "Create account",
-              login: "Log in",
-              "forgot-password": "Forgot password",
-              profile: "Profile",
-              settings: "Settings",
-            }).map(([path, mode]) => (
-              <Route key={path} path={path} element={<Account mode={mode} />} />
-            ))}
-            <Route
-              path="*"
-              element={<Link to="/">Page missing · Return home</Link>}
-            />
-          </Routes>
-        </motion.main>
+          <Suspense
+            fallback={
+              <div className="loader" role="status">
+                Unsaid…
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/random" element={<Random />} />
+              <Route path="/write" element={<Compose />} />
+              <Route path="/to/:username" element={<Compose />} />
+              {Object.entries({
+                letters: "Letters for Everyone",
+                saved: "Saved letters",
+                inbox: "Inbox",
+              }).map(([path, mode]) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={<Browse mode={mode} />}
+                />
+              ))}
+              {Object.entries({
+                register: "Create account",
+                login: "Log in",
+                "forgot-password": "Forgot password",
+                profile: "Profile",
+                settings: "Settings",
+              }).map(([path, mode]) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={<Account mode={mode} />}
+                />
+              ))}
+              <Route
+                path="*"
+                element={<Link to="/">Page missing · Return home</Link>}
+              />
+            </Routes>
+          </Suspense>
+        </main>
         <footer className="containerX row wrap justify-between">
           <Logo />
           <Link to="/dashboard">Demo dashboard</Link>
@@ -73,9 +101,7 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <MotionConfig reducedMotion="user">
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </MotionConfig>,
+  <BrowserRouter basename={import.meta.env.BASE_URL}>
+    <App />
+  </BrowserRouter>,
 );

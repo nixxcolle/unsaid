@@ -10,16 +10,39 @@ import {
 
 import { useRef, useEffect, useState } from "react";
 import { useApp } from "../hooks/state";
-import { songs, type Letter } from "../data/letters";
-export function Song({ index }: { index: number }) {
+import type { Track, Letter } from "../data/letters";
+export function Song({ song }: { song: Track }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <span className="row">
-      <span className={"cover c" + index}>
-        <Music size={19} />
-      </span>
+    <span className="row track">
+      {song.art && song.link && !failed ? (
+        <img
+          loading="lazy"
+          className="cover"
+          alt=""
+          referrerPolicy="no-referrer"
+          src={song.art}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="cover">
+          <Music />
+        </span>
+      )}
       <span className="text-left">
-        {songs[index][0]}
-        <small>{songs[index][1]}</small>
+        {song.title}
+        <small>{song.artist}</small>
+        {song.link && (
+          <a href={song.link} target="_blank" rel="noopener noreferrer">
+            <img
+              width="96"
+              className="mt-1"
+              alt="Get it on iTunes"
+              referrerPolicy="no-referrer"
+              src="https://tools.applemediaservices.com/api/badges/get-it-on-itunes/badge/en-us?size=250x83"
+            />
+          </a>
+        )}
       </span>
     </span>
   );
@@ -27,14 +50,14 @@ export function Song({ index }: { index: number }) {
 export function Paper({ item: l }: { item: Letter }) {
   return (
     <article className={"paper p" + l.paper}>
-      <div className="eyebrow">{l.category} · Anonymous</div>
-      <h2>{l.title || "Untitled"}</h2>
+      <div className="eyebrow">From</div>
+      <h2>{l.name}</h2>
       <p className="whitespace-pre-wrap">
         {l.body || "Your words will appear here…"}
       </p>
-      {l.song != null && <Song index={l.song} />}
+      {l.song != null && <Song song={l.song} />}
       {l.voice && <audio controls src={l.voice} />}
-      <div className="signature">Yours, anonymously ♡</div>
+      <div className="signature">♡</div>
     </article>
   );
 }
@@ -100,16 +123,21 @@ export function LetterCard({
         }}
       >
         <span className="eyebrow">
-          {unread ? "● New · " : ""}
-          {l.category} {l.song != null ? "♫" : ""} {l.voice ? "· Voice" : ""}
+          {[
+            unread ? "● New" : "",
+            l.song ? "♫ Song" : "",
+            l.voice ? "Voice" : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
-        <h3>{l.title}</h3>
+        <h3>{l.name}</h3>
         <p className="line-clamp-3">{l.body}</p>
       </button>
       {actions}
       <dialog
         ref={dialog}
-        aria-label={l.title}
+        aria-label={"Letter from " + l.name}
         onClose={() => set(false)}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();

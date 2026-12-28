@@ -1,41 +1,34 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Shuffle, Feather } from "lucide-react";
-import { categories, letters } from "../data/letters";
+import { letters } from "../data/letters";
 import { useApp } from "../hooks/state";
 import { LetterCard, Paper } from "../components/Letters";
 export function Browse({ mode }: { mode: string }) {
-  const { data: d } = useApp(),
+  const { data: d, wallLetters, inboxLetters } = useApp(),
     [q, search] = useState(""),
     [filter, set] = useState("All");
   const inbox = mode === "Inbox",
     wall = mode === "Letters for Everyone";
-  const list = letters
-    .filter((l) =>
-      inbox
-        ? l.id < 4 && !d.deleted.includes(l.id)
-        : wall
-          ? l.id >= 4
-          : d.saved.includes(l.id),
-    )
-    .filter(
-      (l) =>
-        (l.title + " " + l.body).toLowerCase().includes(q.toLowerCase()) &&
-        (filter === "All" ||
-          filter === l.category ||
-          (filter === "Unread" && !d.read.includes(l.id)) ||
-          (filter === "Saved" && d.saved.includes(l.id)) ||
-          (filter === "Songs" && l.song != null) ||
-          (filter === "Voice" && l.voice)),
-    );
+  const source = inbox
+    ? inboxLetters
+    : wall
+      ? wallLetters
+      : [...wallLetters, ...inboxLetters].filter((l) => d.saved.includes(l.id));
+  const list = source.filter(
+    (l) =>
+      (l.name + " " + l.body).toLowerCase().includes(q.toLowerCase()) &&
+      (filter === "All" ||
+        (filter === "Unread" && !d.read.includes(l.id)) ||
+        (filter === "Saved" && d.saved.includes(l.id)) ||
+        (filter === "Songs" && l.song != null) ||
+        (filter === "Voice" && l.voice)),
+  );
   return (
     <>
       <div className="row wrap justify-between">
         <h1>{mode}</h1>
-        <Link
-          className="btn primary"
-          to={wall ? "/write?for=Everyone" : "/write"}
-        >
+        <Link className="btn primary" to="/write">
           <Feather />
           {wall ? "Write public letter" : "Write a letter"}
         </Link>
@@ -47,21 +40,20 @@ export function Browse({ mode }: { mode: string }) {
         value={q}
         onChange={(e) => search(e.target.value)}
       />
-      <div className="row wrap mb-6">
-        {[
-          "All",
-          ...(inbox ? ["Unread", "Saved", "Songs", "Voice"] : categories),
-        ].map((f) => (
-          <button
-            className="chip"
-            key={f}
-            aria-pressed={filter === f}
-            onClick={() => set(f)}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
+      {inbox && (
+        <div className="row wrap mb-6">
+          {["All", "Unread", "Saved", "Songs", "Voice"].map((f) => (
+            <button
+              className="chip"
+              key={f}
+              aria-pressed={filter === f}
+              onClick={() => set(f)}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="cards">
         {list.map((l) => (
           <LetterCard item={l} inbox={inbox} key={l.id} />

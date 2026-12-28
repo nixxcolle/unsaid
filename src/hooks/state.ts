@@ -1,5 +1,7 @@
+import { letters, type Letter } from "../data/letters";
 import { createContext, useContext, useState } from "react";
 const defaults = {
+  posts: [] as Letter[],
   name: "Maya Brooks",
   username: "maya",
   bio: "Collecting little moments and handwritten notes.",
@@ -32,7 +34,22 @@ export function useModel() {
       [key]: a.includes(id) ? a.filter((x) => x !== id) : [...a, id],
     });
   }
-  return { data, update, toggle };
+  // Blob URLs only work in this document. Never serialize them with the letter.
+  const [audio, setAudio] = useState<Record<number, string>>({});
+  function publish({ voice, ...letter }: Letter) {
+    update({ posts: [letter, ...data.posts] });
+    if (voice) setAudio((prev) => ({ ...prev, [letter.id]: voice }));
+  }
+  const posts = data.posts.map((l) => ({ ...l, voice: audio[l.id] }));
+  const wallLetters = [
+    ...posts.filter((l) => !l.recipient),
+    ...letters.slice(4),
+  ];
+  const inboxLetters = [
+    ...posts.filter((l) => l.recipient === data.username),
+    ...letters.slice(0, 4),
+  ].filter((l) => !data.deleted.includes(l.id));
+  return { data, update, toggle, publish, wallLetters, inboxLetters };
 }
 export const Context = createContext<ReturnType<typeof useModel>>(null!);
 export const useApp = () => useContext(Context);

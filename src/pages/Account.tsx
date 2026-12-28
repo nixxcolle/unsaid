@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Copy, Share2, Feather, Settings, Bookmark, Inbox } from "lucide-react";
-import { letters } from "../data/letters";
+
 import { LetterCard } from "../components/Letters";
 import { useApp } from "../hooks/state";
 export function Dashboard() {
-  const { data: d } = useApp(),
+  const { data: d, inboxLetters } = useApp(),
     [msg, say] = useState("");
-  const url = location.origin + "/to/" + d.username,
-    list = letters.slice(0, 4).filter((l) => !d.deleted.includes(l.id));
+  const url = location.origin + import.meta.env.BASE_URL + "to/" + d.username,
+    list = inboxLetters;
   async function copy(share = false) {
     try {
       if (share && navigator.share)
